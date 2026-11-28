@@ -1,0 +1,49 @@
+{
+  "_readme": [
+    "AgyCouncil 引擎配置模板。复制为 engines.local.json 后修改（install.ps1 / install.sh 会自动复制）。",
+    "该文件只在本机生效，已被 .gitignore 排除，切勿提交真实 Key。",
+    "字段说明：",
+    "  enabled   : false 可临时停用该引擎（流水线会提示降级）。",
+    "  bin       : 可执行文件绝对路径；留空则自动探测常见安装位置与 PATH。",
+    "  model     : 该引擎使用的模型名（claude/codex 会作为 --model 传入）。",
+    "  effort    : 推理档位，如 medium / high。",
+    "  base_url  : 自建代理或第三方 OpenAI/Anthropic 兼容端点；留空 = 使用官方默认地址。",
+    "  api_key   : 直接填写 Key（仅本机保存）；建议改用 api_key_env 从环境变量读取。",
+    "  api_key_env: 环境变量名，优先级低于 api_key。",
+    "  extra_args: 追加到命令行末尾的参数数组，例如 [\"--verbose\"]。",
+    "  dsh 的模型由 DSH profile 决定，此处的 model 仅作记录与展示。"
+  ],
+  "version": 1,
+  "engines": {
+    "claude": {
+      "enabled": true,
+      "bin": "",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "base_url": "",
+      "api_key": "",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "extra_args": []
+    },
+    "codex": {
+      "enabled": true,
+      "bin": "",
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "base_url": "",
+      "api_key": "",
+      "api_key_env": "OPENAI_API_KEY",
+      "extra_args": []
+    },
+    "dsh": {
+      "enabled": true,
+      "bin": "",
+      "model": "deepseek-flash",
+      "effort": "high",
+      "base_url": "",
+      "api_key": "",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "extra_args": []
+    }
+  }
+}

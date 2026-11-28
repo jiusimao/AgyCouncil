@@ -2,7 +2,11 @@
 
 <p align="center"><img src="assets/banner.jpg" alt="AgyCouncil banner" width="100%"></p>
 
-> **多模型法定会审团 · 科研写作与严格评审 Swarm 工作流**  
+<p align="center">
+  <b>简体中文</b> &nbsp;·&nbsp; <a href="README_EN.md">English</a>
+</p>
+
+> **多模型法定会审团 · 科研写作与严格评审 Swarm 工作流**
 > Antigravity-led Multi-Model Swarm Peer-Review, Dual-Stage Synthesis & Academic Drafting Pipeline
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -35,76 +39,146 @@
    - 严禁捏造参考文献、DOI、作者年份或实验数据，缺处强制显式标注 `[待补文献: ...]` / `[待填实测数据: ...]`；
    - 禁用空洞拔高与高频 AI 连接套话，保持克制、精准、可证伪的学术表达。
    - 若某次需要处理纯软件工程/非科研任务，只需说明「通用模式」即可自动切换 `--domain general`。
+6. **安装后引导式配置（不为难用户）**
+   - 首次激活先走**阶段 0**：自动自检 `claude` / `codex` / `dsh` 三个引擎，把结果做成确认表请用户逐项勾选「是否已配置」；
+   - 没配好的引擎，按用户的口述把 **Base URL + API Key + 模型名** 写进本机 `config/engines.local.json`；不想落盘可改用环境变量；
+   - 全部打通才进入阶段 1，缺项只能在用户明确同意后降级，且必须在汇报里注明。
 
 ---
 
-## 🔄 工作流全景图
+## 🔄 完整评审流程图（阶段 0 → 阶段 8）
+
+> 这不是概览图：阶段 0 的配置确认与复测、10 个阶段节点、两处 Early-Exit 短路、一次返修回环、以及每个阶段由谁执行，全部画在同一张图里。
 
 ```mermaid
 flowchart TD
-    U["用户输入: 评审 / 轻量评审"] --> S1["阶段 1 · 三方并行独立初审<br/>Claude Opus 5.5 + Codex 6.2-Astra + Gemini Carbon"]
-    S1 -->|轻量评审| S4["阶段 4 · 总主编敲定终版方案<br/>Gemini Neon"]
-    S1 -->|标准评审| S2["阶段 2 · 副主编初汇方案<br/>Gemini Hydrogen"]
-    S2 --> S3["阶段 3 · 三方并行复评方案<br/>输出 PASS / REVISE"]
-    S3 --> S4
-    S4 --> S5["阶段 5 · 主笔撰写完整正文<br/>DeepSeek V4.1 Flash (DSH)"]
-    S5 --> S6["阶段 6 · 三方并行同行验审<br/>输出 PASS / REVISE"]
-    S6 -->|三方全票 PASS 短路| S8["阶段 8 · 总主编终审并亲自精修定稿<br/>Gemini Neon -> 极简汇报 + 交付"]
-    S6 -->|存在 REVISE| S7["阶段 7 · Neon 签发返修单 -> DSH 二次修订"]
-    S7 --> S8
+    T["用户触发<br/>评审：… / 轻量评审：…"] --> S0["阶段 0 · 引擎配置确认<br/>run_cli_agent.py --doctor"]
+    S0 --> Q0{"三引擎全部可用？"}
+    Q0 -->|"否"| C0["向用户出示确认表，逐引擎询问<br/>是否已完成配置"]
+    C0 --> C1["未完成的收集 Base URL / API Key / 模型名<br/>写入 config/engines.local.json"]
+    C1 --> C2["--doctor --probe 复测"]
+    C2 --> Q0
+    Q0 -->|"是"| S1["阶段 1 · 三方并行独立初审<br/>rev-carbon（Gemini Carbon）+ cli-panel（Claude + Codex）"]
+    S1 --> MODE{"触发档位"}
+    MODE -->|"轻量评审 · 5 步"| S4
+    MODE -->|"评审 · 标准 8 步"| S2["阶段 2 · 副主编初汇三方意见<br/>syn-hydrogen → plan_v1.md"]
+    S2 --> S3["阶段 3 · 三方并行复评初版方案<br/>rev-carbon + cli-panel，末行输出 VERDICT"]
+    S3 --> V3{"三方全票 PASS？"}
+    V3 -->|"是 · 短路"| S4
+    V3 -->|"否 · 吸收 REVISE 条目"| S4
+    S4["阶段 4 · 总主编拍板终版方案<br/>lead-neon → plan_final.md"]
+    S4 --> S5["阶段 5 · 主笔撰写完整正文<br/>dsh-exec（DeepSeek V4.1 Flash）→ draft_v1.md"]
+    S5 --> S6["阶段 6 · 三方并行同行验审<br/>rev-carbon + cli-panel，末行输出 VERDICT"]
+    S6 --> V6{"三方全票 PASS？"}
+    V6 -->|"是 · 短路，跳过返修"| S8
+    V6 -->|"否 · 存在 REVISE"| S7["阶段 7 · 签发返修单并二次修订<br/>lead-neon → fix_spec.md → dsh-exec → draft_v2.md"]
+    S7 --> S8["阶段 8 · 主编终审并亲自精修定稿<br/>lead-neon → final_deliverable.md"]
+    S8 --> D["交付：定稿内容 + 3~5 行流程说明 + open_board"]
 ```
 
----
+### 成员与阶段对照
 
-## 📁 仓库结构
-
-```text
-AgyCouncil/
-├── README.md
-├── LICENSE
-├── .gitignore
-├── install.ps1                          # Windows 一键安装脚本
-├── rules/
-│   └── review-shortcut.md               # 中文关键词「评审 / 轻量评审」路由规则
-└── skills/
-    └── review/
-        ├── SKILL.md                     # Swarm 编排核心指令（8步/5步/短路控制）
-        ├── references/
-        │   └── prompts.md               # 隔离式科研写作角色提示词库与红线
-        └── scripts/
-            └── run_cli_agent.py         # UTF-8 并发桥接器（Claude / Codex / DSH）
-```
+| 阶段 | 执行成员 | 绑定模型 / 调用方式 | 产出 |
+|---|---|---|---|
+| 0 · 引擎配置确认 | 当前会话 | `run_cli_agent.py --doctor` | 引擎状态表 + `ENGINE_STATUS` |
+| 1 · 三方独立初审 | `rev-carbon` + `cli-panel` | Gemini Carbon / Claude Opus 5.5 / Codex GPT-6.2-Astra | `s1_panel.md` |
+| 2 · 副主编初汇（标准模式） | `syn-hydrogen` | Gemini 4 Hydrogen | `plan_v1.md` |
+| 3 · 方案复评（标准模式） | `rev-carbon` + `cli-panel` | 同上 | 各自 `VERDICT` |
+| 4 · 终版方案定案 | `lead-neon` | Gemini 4 Neon | `plan_final.md` |
+| 5 · 完整正文撰稿 | `dsh-exec` | DeepSeek V4.1 Flash（`dsh`） | `draft_v1.md` |
+| 6 · 同行验审 | `rev-carbon` + `cli-panel` | 同上 | 各自 `VERDICT` |
+| 7 · 返修（未全票时） | `lead-neon` → `dsh-exec` | Gemini Neon → DeepSeek | `fix_spec.md`、`draft_v2.md` |
+| 8 · 终审精修 | `lead-neon` | Gemini 4 Neon | `final_deliverable.md` |
 
 ---
 
 ## 🛠️ 前置依赖
 
-1. **Google Antigravity**（已启用内置 `swarm` 功能）
-2. **Python >= 3.10**
-3. **本机已登录并可用的 CLI 工具**：
-   - `claude`（Claude Code CLI，支持 `claude-opus-5-5`）
-   - `codex`（OpenAI Codex CLI，支持 `gpt-6.2-astra`）
-   - `dsh`（DeepSeek Harness CLI，已配置 `DEEPSEEK_API_KEY`）
+| 依赖 | 版本 / 要求 | 说明 |
+|---|---|---|
+| Google Antigravity | 已启用内置 `swarm` | 会审团的“编辑部”本体 |
+| Python | >= 3.10 | 运行 CLI 桥接脚本 |
+| `claude`（Claude Code CLI） | 可用 `claude-opus-5-5` | Reviewer #1 |
+| `codex`（OpenAI Codex CLI） | 可用 `gpt-6.2-astra` | Reviewer #2 |
+| `dsh`（DeepSeek Harness CLI） | 已生效 `DEEPSEEK_API_KEY` | 主笔撰稿 |
 
 ---
 
-## 🚀 安装与使用
-
-### Windows 一键安装
+## 🚀 安装
 
 ```powershell
+# Windows
 git clone https://github.com/jiusimao/AgyCouncil.git
 cd AgyCouncil
 .\install.ps1
 ```
 
-### 手动安装（跨平台通用）
+```bash
+# macOS / Linux
+git clone https://github.com/jiusimao/AgyCouncil.git
+cd AgyCouncil
+./install.sh
+```
 
-1. 将 `skills/review` 复制到 `~/.gemini/config/skills/review`
-2. 将 `rules/review-shortcut.md` 复制到 `~/.gemini/config/rules/review-shortcut.md`
-3. 新开一个 Antigravity 对话即可自动发现并生效。
+手动安装（跨平台通用）：把 `skills/review` 复制到 `~/.gemini/config/skills/review`，把 `rules/review-shortcut.md` 复制到 `~/.gemini/config/rules/review-shortcut.md`。
 
-### 日常触发示例
+安装脚本会额外生成 `~/.gemini/config/skills/review/config/engines.local.json`（若已存在则**不覆盖**，保护你填过的 Key），然后提示你运行一次自检。
+
+---
+
+## ✅ 首次使用：先配合完成 3 个引擎的配置（必读）
+
+安装只是把文件放到位，**用哪个模型、哪个账号、走哪个接口，只能由你本人确认**。所以技能在第一次被触发时会先做**阶段 0**，请你逐项确认下表：
+
+| # | 引擎 | 承担角色 | 需要你确认 |
+|---|---|---|---|
+| 1 | `claude`（Claude Code CLI） | Reviewer #1：论证链 / 创新边界 / 学术文风 | 是否已安装并登录？ |
+| 2 | `codex`（OpenAI Codex CLI） | Reviewer #2：方法学 / 符号 / 实验证据链 | 是否已安装并登录？ |
+| 3 | `dsh`（DeepSeek Harness CLI） | 主笔撰稿：撰稿与返修 | 是否已配置 `DEEPSEEK_API_KEY`？ |
+
+你也可以自己先跑一遍自检：
+
+```bash
+python3 ~/.gemini/config/skills/review/scripts/run_cli_agent.py --doctor
+# Windows: python "$env:USERPROFILE\.gemini\config\skills\review\scripts\run_cli_agent.py" --doctor
+```
+
+输出示例：
+
+```text
+| # | 引擎 | 承担角色 | 可执行文件 | 模型 | 接口 / 密钥 | 状态 |
+| 1 | Claude CLI | Reviewer #1 ... | C:\Users\me\.local\bin\claude.exe | claude-opus-5-5 (medium) | 官方默认 / 未填 key | ✅ 已就绪 |
+| 2 | Codex CLI  | Reviewer #2 ... | C:\Users\me\...\codex.exe        | gpt-6.2-astra (high)    | 官方默认 / 未填 key | ✅ 已就绪 |
+| 3 | DSH        | 主笔撰稿 ...   | C:\Users\me\AppData\Roaming\npm\dsh.cmd | deepseek-flash (high) | 官方默认 / 未填 key | ✅ 已就绪 |
+
+ENGINE_STATUS claude=ok codex=ok dsh=ok
+```
+
+### 三种补齐方式
+
+- **A. 已装好并登录** → 确认「已完成」即可，不用填 URL / KEY。
+- **B. 自填 Base URL + API Key**（中转站、代理、自建网关）→ 运行 `--init-config`，编辑 `config/engines.local.json`：
+
+  ```json
+  {
+    "engines": {
+      "claude": { "base_url": "https://your-proxy.example.com",    "api_key": "sk-xxxx", "model": "claude-opus-5-5" },
+      "codex":  { "base_url": "https://your-proxy.example.com/v1", "api_key": "sk-xxxx", "model": "gpt-6.2-astra" },
+      "dsh":    { "base_url": "https://api.deepseek.com",          "api_key": "sk-xxxx" }
+    }
+  }
+  ```
+
+  Key 只保存在本机，`engines.local.json` 已被 `.gitignore` 排除；汇报时只显示掩码（`sk-t…cdef`）。
+
+- **C. 环境变量** → `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN`、`OPENAI_BASE_URL` / `OPENAI_API_KEY`、`DEEPSEEK_BASE_URL` / `DEEPSEEK_API_KEY`，配置文件里 `api_key` 留空即可。
+
+改完用 `--doctor --probe` 复测一次（会发一个「只回复 OK」的极小请求，消耗极少量额度），三个引擎全绿才进入阶段 1。
+逐项图文说明、字段含义与排错表见 [`skills/review/references/engine-setup.md`](skills/review/references/engine-setup.md)。
+
+---
+
+## 🎯 日常触发示例
 
 - **完整 8 步标准会审**：
   > `评审：帮我撰写一篇关于多模态遥感图像融合的 Method 章节，核心思路是……`
@@ -112,6 +186,34 @@ cd AgyCouncil
   > `轻量评审：帮我润色并重构下面这段英文 Abstract……`
 - **用于非科研工程任务**：
   > `评审（通用模式）：帮我设计并重构当前项目的鉴权模块`
+- **重新配置引擎**：
+  > `重新配置引擎`（会重跑阶段 0，只改你指定的那一项）
+
+---
+
+## 📁 仓库结构
+
+```text
+AgyCouncil/
+├── README.md                            # 简体中文说明（本文件）
+├── README_EN.md                         # English README
+├── LICENSE
+├── .gitignore
+├── install.ps1                          # Windows 安装脚本（含配置模板生成）
+├── install.sh                           # macOS / Linux 安装脚本
+├── rules/
+│   └── review-shortcut.md               # 中文关键词「评审 / 轻量评审」路由规则
+└── skills/
+    └── review/
+        ├── SKILL.md                     # Swarm 编排核心指令（阶段 0 配置 + 8 步 / 5 步 / 短路）
+        ├── config/
+        │   └── engines.example.json     # 引擎配置模板（复制为 engines.local.json 后填写）
+        ├── references/
+        │   ├── prompts.md               # 隔离式科研写作角色提示词库与红线
+        │   └── engine-setup.md          # 阶段 0 配套：三引擎配置与排错指南
+        └── scripts/
+            └── run_cli_agent.py         # UTF-8 并发桥接器 + --doctor / --init-config
+```
 
 ---
 
