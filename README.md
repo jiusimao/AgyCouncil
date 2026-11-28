@@ -1,13 +1,15 @@
-# QuorumScribe
+# AgyCouncil
+
+<p align="center"><img src="assets/banner.jpg" alt="AgyCouncil banner" width="100%"></p>
 
 > **多模型法定会审团 · 科研写作与严格评审 Swarm 工作流**  
-> Multi-Model Swarm Peer-Review, Dual-Stage Synthesis & Academic Drafting Pipeline for Google Antigravity
+> Antigravity-led Multi-Model Swarm Peer-Review, Dual-Stage Synthesis & Academic Drafting Pipeline
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)]()
 [![Antigravity](https://img.shields.io/badge/Google%20Antigravity-Swarm%20Skill-4285F4)]()
 
-**QuorumScribe**（取意 *Quorum* 法定多方会审 + *Scribe* 学术主笔）是一个专为 **Google Antigravity** 打造的 **原生 Swarm 多模型协作技能（`review`）**。
+**AgyCouncil**（`Agy` 即 Antigravity 反重力 + `Council` 多模型合议会审团）是一个专为 **Google Antigravity** 打造的 **原生 Swarm 多模型协作技能（`review`）**。
 
 它通过内置 Swarm 共享留言板，将本机三大 CLI 引擎与 Antigravity 内置多模型编排成一座**“编辑部”**——**三方独立盲审 → 副主编初汇 → 三方复评 → 总主编定案 → 主笔撰稿 → 三方同行验审 → 返修与主编终审精修**，并在关键节点引入**全票通过提前短路（Early-Exit）**与**平时零污染的隔离提示词机制**。
 
@@ -57,7 +59,7 @@ flowchart TD
 ## 📁 仓库结构
 
 ```text
-QuorumScribe/
+AgyCouncil/
 ├── README.md
 ├── LICENSE
 ├── .gitignore
@@ -91,8 +93,8 @@ QuorumScribe/
 ### Windows 一键安装
 
 ```powershell
-git clone https://github.com/jiusimao/QuorumScribe.git
-cd QuorumScribe
+git clone https://github.com/jiusimao/AgyCouncil.git
+cd AgyCouncil
 .\install.ps1
 ```
 
